@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Blog Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome for Social Media Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body {
+      background: url('https://picsum.photos/1920/1080?blur=3') no-repeat center center fixed;
+      background-size: cover;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.7);
+      z-index: -1;
+    }
+
+    .dark body::before {
+      background: rgba(0, 0, 0, 0.7);
+    }
+  </style>
+</head>
+
+<body class="bg-gray-100 text-gray-900 dark:bg-gray-900 dark:text-white transition-colors flex flex-col min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-yellow-400 text-white py-6 shadow-md sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto flex justify-between items-center px-6">
+      <h1 class="text-2xl font-bold">My Blog Platform</h1>
+      <div class="flex gap-4">
+        <input type="text" id="searchInput" placeholder="🔍 Search..."
+          class="px-3 py-2 rounded-lg text-sm text-black focus:outline-none focus:ring-2 focus:ring-white">
+        <button onclick="toggleDarkMode()" class="px-4 py-2 bg-gray-800 rounded-lg hover:bg-gray-700">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Category Filter -->
+  <div class="max-w-6xl mx-auto px-6 py-4 flex gap-3 flex-wrap justify-center">
+    <button onclick="filterPosts('All')"
+      class="px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700">All</button>
+    <button onclick="filterPosts('Tech')"
+      class="px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700">Tech</button>
+    <button onclick="filterPosts('Travel')"
+      class="px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700">Travel</button>
+    <button onclick="filterPosts('Food')"
+      class="px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700">Food</button>
+  </div>
+
+  <!-- Blog Container -->
+  <main class="max-w-6xl mx-auto p-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 flex-grow" id="blogContainer"></main>
+
+  <!-- Pagination Controls -->
+  <div class="max-w-6xl mx-auto px-6 flex justify-center items-center gap-4 my-6">
+    <button id="prevBtn" onclick="prevPage()"
+      class="px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 disabled:opacity-50">⬅️ Previous</button>
+    <span id="pageInfo" class="text-gray-700 dark:text-gray-300 font-semibold"></span>
+    <button id="nextBtn" onclick="nextPage()"
+      class="px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 disabled:opacity-50">Next ➡️</button>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-gray-800 text-gray-300 py-6 mt-auto">
+    <div class="max-w-6xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center">
+      <p>© 2025 My Blog Platform. All rights reserved.</p>
+      <div class="flex gap-6 mt-3 md:mt-0 text-2xl">
+
+        <!-- LinkedIn -->
+        <a href="https://www.linkedin.com" target="_blank"
+          class="hover:text-blue-500 transform transition duration-300 hover:scale-125 hover:-translate-y-1 hover:shadow-lg hover:shadow-blue-500/50 rounded-full p-2">
+          <i class="fab fa-linkedin"></i>
+        </a>
+
+        <!-- GitHub -->
+        <a href="https://github.com" target="_blank"
+          class="hover:text-gray-100 transform transition duration-300 hover:scale-125 hover:-translate-y-1 hover:shadow-lg hover:shadow-gray-400/50 rounded-full p-2">
+          <i class="fab fa-github"></i>
+        </a>
+
+        <!-- Twitter -->
+        <a href="https://twitter.com" target="_blank"
+          class="hover:text-sky-400 transform transition duration-300 hover:scale-125 hover:-translate-y-1 hover:shadow-lg hover:shadow-sky-400/50 rounded-full p-2">
+          <i class="fab fa-twitter"></i>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+
+
+  <script>
+    const container = document.getElementById("blogContainer");
+    let currentFilter = "All";
+    let currentSearch = "";
+    let currentPage = 1;
+    const postsPerPage = 4;
+
+    let posts = [
+      { title: "The Future of AI", content: "Exploring the advancements in artificial intelligence...", category: "Tech", image: "https://picsum.photos/600/400?1", comments: [] },
+      { title: "Journey to the Mountains", content: "A breathtaking travel experience...", category: "Travel", image: "https://picsum.photos/600/400?2", comments: [] },
+      { title: "Delicious Street Foods", content: "Exploring the taste of street foods...", category: "Food", image: "https://picsum.photos/600/400?3", comments: [] },
+      { title: "Web Development Trends", content: "Top trends for modern web development...", category: "Tech", image: "https://picsum.photos/600/400?4", comments: [] },
+      { title: "Exploring Beaches", content: "Relaxing on sunny beaches...", category: "Travel", image: "https://picsum.photos/600/400?5", comments: [] },
+      { title: "Healthy Recipes", content: "Quick and healthy recipes for daily life...", category: "Food", image: "https://picsum.photos/600/400?6", comments: [] },
+    ];
+
+    function renderPosts() {
+      container.innerHTML = "";
+      let filtered = currentFilter === "All" ? posts : posts.filter(p => p.category === currentFilter);
+
+      if (currentSearch.trim() !== "") {
+        filtered = filtered.filter(p =>
+          p.title.toLowerCase().includes(currentSearch) ||
+          p.content.toLowerCase().includes(currentSearch)
+        );
+      }
+
+      const totalPages = Math.ceil(filtered.length / postsPerPage);
+      if (currentPage > totalPages) currentPage = totalPages || 1;
+
+      const start = (currentPage - 1) * postsPerPage;
+      const end = start + postsPerPage;
+      const paginated = filtered.slice(start, end);
+
+      if (paginated.length === 0) {
+        container.innerHTML = `<p class="col-span-3 text-center text-gray-500">No articles found.</p>`;
+      } else {
+        paginated.forEach((post, index) => {
+          const postDiv = document.createElement("div");
+          postDiv.className = "bg-white dark:bg-gray-800 dark:text-gray-200 rounded-xl shadow-md overflow-hidden hover:shadow-xl transition transform hover:-translate-y-1";
+
+          postDiv.innerHTML = `
+            <img src="${post.image}" alt="${post.title}" class="w-full h-48 object-cover">
+            <div class="p-5">
+              <div class="flex justify-between items-start">
+                <h2 class="text-xl font-bold mb-2">${post.title}</h2>
+                <button onclick="deletePost(${(start + index)})" class="text-red-500 hover:text-red-700 font-bold text-lg">🗑️</button>
+              </div>
+              <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">Category: ${post.category}</p>
+              <p class="mb-4">${post.content}</p>
+              <div class="comments mt-4">
+                <div class="flex gap-2">
+                  <input type="text" id="commentInput${start + index}" placeholder="💬 Add a comment" class="flex-1 border rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 dark:bg-gray-700 dark:text-white">
+                  <button onclick="addComment(${start + index})" class="bg-yellow-400 px-4 py-2 rounded-lg text-white font-semibold hover:bg-yellow-500 transition">Post</button>
+                </div>
+                <div class="comment-list mt-3 space-y-2" id="commentList${start + index}">
+                  ${post.comments.map(c => `<p class="bg-gray-100 dark:bg-gray-700 p-2 rounded-lg text-sm">${c}</p>`).join("")}
+                </div>
+              </div>
+            </div>
+          `;
+          container.appendChild(postDiv);
+        });
+      }
+
+      document.getElementById("pageInfo").innerText = `Page ${currentPage} of ${totalPages || 1}`;
+      document.getElementById("prevBtn").disabled = currentPage === 1;
+      document.getElementById("nextBtn").disabled = currentPage === totalPages || totalPages === 0;
+    }
+
+    function filterPosts(category) { currentFilter = category; currentPage = 1; renderPosts(); }
+    function deletePost(index) { posts.splice(index, 1); renderPosts(); }
+    function addComment(index) {
+      const input = document.getElementById(`commentInput${index}`);
+      if (input.value.trim() !== "") {
+        posts[index].comments.push(input.value.trim());
+        input.value = "";
+        renderPosts();
+      }
+    }
+    function nextPage() { currentPage++; renderPosts(); }
+    function prevPage() { currentPage--; renderPosts(); }
+    function toggleDarkMode() { document.documentElement.classList.toggle("dark"); }
+    document.getElementById("searchInput").addEventListener("input", e => { currentSearch = e.target.value.toLowerCase(); currentPage = 1; renderPosts(); });
+
+    renderPosts();
+    const backToTop = document.getElementById("backToTop");
+
+    // Show button when scrolling down
+    window.addEventListener("scroll", () => {
+      if (window.scrollY > 300) {
+        backToTop.classList.remove("hidden");
+      } else {
+        backToTop.classList.add("hidden");
+      }
+    });
+
+    // Smooth scroll to top
+    backToTop.addEventListener("click", () => {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+    });
+
+  </script>
+  <!-- Back to Top Button -->
+  <button id="backToTop"
+    class="fixed bottom-6 right-6 bg-yellow-400 text-white p-3 rounded-full shadow-lg hover:bg-yellow-500 hover:scale-110 transform transition duration-300 hidden z-50">
+    ⬆️
+  </button>
+</body>
+
+</html>
